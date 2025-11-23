@@ -9,6 +9,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   FlatList,
   Image,
   Platform,
@@ -278,6 +279,7 @@ const themes = {
 // ============================================
 export default function App() {
   const [currentView, setCurrentView] = useState('feed');
+  const [viewHistory, setViewHistory] = useState([]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -312,6 +314,39 @@ export default function App() {
     })();
     loadAllData();
   }, []);
+
+  useEffect(() => {
+    const onBackPress = () => {
+      if (currentView === 'feed') {
+        Alert.alert(
+          'Exit App',
+          'Are you sure you want to quit?',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Exit', onPress: () => BackHandler.exitApp() },
+          ]
+        );
+        return true; // prevent default behavior
+      }
+
+      // If there is history, pop it
+      if (viewHistory.length > 0) {
+        const prev = viewHistory[viewHistory.length - 1];
+        setViewHistory(viewHistory.slice(0, -1));
+        setCurrentView(prev);
+        return true;
+      }
+
+      // Default fallback → treat as exit
+      return false;
+    };
+
+    // BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    // return () => BackHandler.removeEventListener('hardwareBackPress', onBackPress);
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => subscription.remove();
+
+  }, [currentView, viewHistory]);
 
   const loadAllData = async () => {
     try {
@@ -690,19 +725,28 @@ export default function App() {
           <View style={styles.headerRight}>
             <TouchableOpacity 
               style={[styles.headerButton, { backgroundColor: theme.accent }]}
-              onPress={() => setCurrentView('upload')}
+              onPress={() => {
+                setViewHistory(prev => [...prev, currentView]);
+                setCurrentView('upload');
+              }}
             >
               <Ionicons name="add" size={20} color="#FFFFFF" />
             </TouchableOpacity>
             <TouchableOpacity 
               style={[styles.headerButton, { backgroundColor: theme.card, borderColor: theme.border }]}
-              onPress={() => setCurrentView('settings')}
+              onPress={() => {
+                setViewHistory(prev => [...prev, currentView]);
+                setCurrentView('settings');
+              }}
             >
               <Ionicons name="settings-outline" size={20} color={theme.text} />
             </TouchableOpacity>
             <TouchableOpacity 
               style={[styles.headerButton, { backgroundColor: theme.card, borderColor: theme.border }]}
-              onPress={() => setCurrentView('profile')}
+              onPress={() => {
+                setViewHistory(prev => [...prev, currentView]);
+                setCurrentView('profile');
+              }}
             >
               <Ionicons name="person-outline" size={20} color={theme.text} />
             </TouchableOpacity>
@@ -761,7 +805,10 @@ export default function App() {
                     <Text style={[styles.ctaTitle, { color: theme.text }]}>Add Moment</Text>
                     <Text style={[styles.ctaSubtitle, { color: theme.textSecondary }]}>Share something new</Text>
                     <TouchableOpacity
-                      onPress={() => setCurrentView('upload')}
+                      onPress={() => {
+                        setViewHistory(prev => [...prev, currentView]);
+                        setCurrentView('upload');
+                      }}
                       style={[styles.ctaButton, { backgroundColor: theme.accent, marginTop: 12 }]}
                     >
                       <Text style={styles.ctaButtonText}>Add Moment</Text>
@@ -1051,14 +1098,11 @@ export default function App() {
               </LinearGradient>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 18, fontWeight: '700', color: theme.text }}>{userName || 'Guest'}</Text>
-                <TouchableOpacity onPress={() => { setTempName(userName); setShowNameInput(true); }} style={{ marginTop: 12 }}>
-                  <Text style={{ color: theme.accent }}>{userName ? 'Change name' : 'Set your name'}</Text>
-                </TouchableOpacity>
-                {/* <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Local storage only</Text> */}
+                <Text style={{ color: theme.textSecondary, fontSize: 12 }}>Local storage only</Text>
               </View>
             </View>
 
-            {showNameInput && (
+            {showNameInput ? (
               <View style={{ marginTop: 12 }}>
                 <TextInput
                   placeholder="Your name"
@@ -1076,6 +1120,10 @@ export default function App() {
                   </TouchableOpacity>
                 </View>
               </View>
+            ) : (
+              <TouchableOpacity onPress={() => { setTempName(userName); setShowNameInput(true); }} style={{ marginTop: 12 }}>
+                <Text style={{ color: theme.accent }}>{userName ? 'Change name' : 'Set your name'}</Text>
+              </TouchableOpacity>
             )}
           </View>
 
@@ -1123,6 +1171,10 @@ export default function App() {
                 </Text>
               </View>
             </View>
+          </View>
+          <View style={styles.legalFooter}>
+            <Text style={styles.legalTitle}>Cheer Up Lite™</Text>
+            <Text style={styles.legalText}>© 2025 RDD Studio. All rights reserved.</Text>
           </View>
         </ScrollView>
       </LinearGradient>
@@ -1183,7 +1235,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     elevation: 2,
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   statRow: {
     flexDirection: 'row',
@@ -1221,6 +1276,22 @@ const styles = StyleSheet.create({
   },
   statBoxLabel: {
     fontSize: 12
+  },
+  legalFooter: {
+    marginTop: 8,
+    paddingVertical: 8,
+    alignItems: 'center',
+    opacity: 0.6
+  },
+  legalTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666'
+  },
+  legalText: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 2,
   },
   ctaIcon: {
     width: 56,
@@ -1262,7 +1333,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     elevation: 2,
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)', 
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   cardImage: {
     width: '100%',
