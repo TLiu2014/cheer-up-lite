@@ -125,63 +125,6 @@ const LocalStorage = {
       return false;
     }
   }
-  // async saveImage(uri) {
-  //   try {
-  //     const filename = `moment_${Date.now()}.jpg`;
-      
-  //     // Create Directory instance with absolute path
-  //     const baseDir = new FileSystem.Directory(FileSystem.documentDirectory);
-  //     const imagesDir = new FileSystem.Directory('cheerup_images', { parent: baseDir });
-      
-  //     // Ensure directory exists
-  //     if (!(await imagesDir.exists)) {
-  //       await imagesDir.create();
-  //     }
-
-  //     // Create destination file within the images directory
-  //     const destFile = new FileSystem.File(filename, { parent: imagesDir });
-      
-  //     // Copy from source URI to destination
-  //     await destFile.copyFrom(uri);
-
-  //     return destFile.uri;
-  //   } catch (error) {
-  //     console.error('Failed to save image:', error);
-  //     return null;
-  //   }
-  // },
-
-  // async exportData(moments, userName) {
-  //   try {
-  //     const exportData = {
-  //       app: 'Cheer Up Lite',
-  //       version: '1.1',
-  //       exportDate: new Date().toISOString(),
-  //       userName: userName || 'Guest',
-  //       moments: moments.filter(m => !m.is_welcome && !m.is_sample),
-  //     };
-
-  //     const rootDir = new Directory(FileSystem.Directory.documentDirectory);
-  //     const file = new File(rootDir, `cheerup_export_${Date.now()}.json`);
-  //     await file.writeAsync(JSON.stringify(exportData, null, 2));
-
-  //     if (await Sharing.isAvailableAsync()) {
-  //       await Sharing.shareAsync(file.uri, {
-  //         mimeType: 'application/json',
-  //         dialogTitle: 'Export Cheer Up Data',
-  //         UTI: 'public.json',
-  //       });
-  //     } else {
-  //       Alert.alert('Success', `Data exported to: ${file.uri}`);
-  //     }
-
-  //     return true;
-  //   } catch (error) {
-  //     console.error('Failed to export data:', error);
-  //     Alert.alert('Error', 'Failed to export data');
-  //     return false;
-  //   }
-  // }
 };
 
 // ============================================
