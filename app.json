@@ -2,26 +2,24 @@
   "expo": {
     "name": "Cheer Up Lite",
     "slug": "cheer-up-lite",
-    "owner": "RDD Studio",
+    "owner": "rdd-studio",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cheeruplite",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.rdd.cheeruplite",
+      "versionCode": 1,
+      "permissions": [],
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/images/icon.png"
       },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "static"
+      "edgeToEdgeEnabled": true
     },
     "plugins": [
       "expo-router",
@@ -38,11 +36,18 @@
           "fade": false,
           "duration": 0
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4d2987e3-083e-448a-8a09-fbbd819dea69"
+      }
     }
   }
 }
