@@ -241,6 +241,9 @@ export default function App() {
   const [newQuestion, setNewQuestion] = useState('');
   const [newOptions, setNewOptions] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [momentDate, setMomentDate] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
 
   const theme = themes[currentTheme];
@@ -389,7 +392,7 @@ export default function App() {
         image_url: imageUrl,
         question: newQuestion || 'How did you feel?',
         options: newOptions.filter(o => o.text.trim() !== ''),
-        created_at: new Date().toISOString()
+        created_at: momentDate.toISOString()
       };
 
       const updatedItems = [newMoment, ...items.filter(i => !i.is_welcome && !i.is_sample)];
@@ -402,6 +405,7 @@ export default function App() {
       setNewImage(null);
       setNewQuestion('');
       setNewOptions([]);
+      setMomentDate(new Date());
       setCurrentView('feed');
     } catch (error) {
       console.error('Failed to create moment:', error);
@@ -886,6 +890,57 @@ export default function App() {
               </TouchableOpacity>
             </View>
           ))}
+
+          <Text style={[styles.label, { color: theme.text }]}>Date & Time</Text>
+          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>
+            <TouchableOpacity
+              onPress={() => setShowDatePicker(true)}
+              style={[styles.dateTimeButton, { backgroundColor: theme.card, borderColor: theme.border, flex: 1 }]}
+            >
+              <Ionicons name="calendar-outline" size={20} color={theme.accent} />
+              <Text style={[styles.dateTimeText, { color: theme.text }]}>
+                {momentDate.toLocaleDateString()}
+              </Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              onPress={() => setShowTimePicker(true)}
+              style={[styles.dateTimeButton, { backgroundColor: theme.card, borderColor: theme.border, flex: 1 }]}
+            >
+              <Ionicons name="time-outline" size={20} color={theme.accent} />
+              <Text style={[styles.dateTimeText, { color: theme.text }]}>
+                {momentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {showDatePicker && (
+            <DateTimePicker
+              value={momentDate}
+              mode="date"
+              display="default"
+              onChange={(event, selectedDate) => {
+                setShowDatePicker(false);
+                if (selectedDate) {
+                  setMomentDate(selectedDate);
+                }
+              }}
+            />
+          )}
+
+          {showTimePicker && (
+            <DateTimePicker
+              value={momentDate}
+              mode="time"
+              display="default"
+              onChange={(event, selectedTime) => {
+                setShowTimePicker(false);
+                if (selectedTime) {
+                  setMomentDate(selectedTime);
+                }
+              }}
+            />
+          )}
 
           <TouchableOpacity
             style={[styles.submitButton, { backgroundColor: theme.accent }]}
@@ -1442,5 +1497,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
+  },
+  dateTimeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 12,
+  },
+  dateTimeText: {
+    fontSize: 16,
+    fontWeight: '500',
   },
 });
