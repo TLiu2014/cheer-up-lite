@@ -3,6 +3,9 @@
 # dependencies
 node_modules/
 
+# project-level npm registry override (do not commit)
+.npmrc
+
 # Expo
 .expo/
 dist/

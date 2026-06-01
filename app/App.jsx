@@ -244,6 +244,8 @@ export default function App() {
   const [momentDate, setMomentDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editingMomentId, setEditingMomentId] = useState(null);
 
 
   const theme = themes[currentTheme];
@@ -371,6 +373,19 @@ export default function App() {
     setNewOptions(newOptions.filter(opt => opt.id !== id));
   };
 
+  const startEditMoment = (moment) => {
+    setIsEditMode(true);
+    setEditingMomentId(moment.id);
+    setNewTitle(moment.title);
+    setNewDescription(moment.description || '');
+    setNewImage(moment.image_url);
+    setNewQuestion(moment.question || 'How did you feel?');
+    setNewOptions(moment.options || []);
+    setMomentDate(new Date(moment.created_at));
+    setViewHistory(prev => [...prev, currentView]);
+    setCurrentView('upload');
+  };
+
   const handleSubmit = async () => {
     if (!newTitle.trim()) {
       Alert.alert('Error', 'Please add a title');
@@ -380,24 +395,49 @@ export default function App() {
     setIsUploading(true);
 
     try {
-      let imageUrl = null;
-      if (newImage) {
-        imageUrl = await LocalStorage.saveImage(newImage);
+      let imageUrl = newImage;
+      // Only save new image if it's different from existing (starts with file:// or content://)
+      if (newImage && (newImage.startsWith('file://') || newImage.startsWith('content://'))) {
+        const existingMoment = items.find(i => i.id === editingMomentId);
+        if (!existingMoment || existingMoment.image_url !== newImage) {
+          imageUrl = await LocalStorage.saveImage(newImage);
+        }
       }
       
-      const newMoment = {
-        id: `moment_${Date.now()}`,
-        title: newTitle,
-        description: newDescription,
-        image_url: imageUrl,
-        question: newQuestion || 'How did you feel?',
-        options: newOptions.filter(o => o.text.trim() !== ''),
-        created_at: momentDate.toISOString()
-      };
-
-      const updatedItems = [newMoment, ...items.filter(i => !i.is_welcome && !i.is_sample)];
-      await LocalStorage.saveMoments(updatedItems);
-      setItems(updatedItems);
+      if (isEditMode && editingMomentId) {
+        // Update existing moment
+        const updatedItems = items.map(item => {
+          if (item.id === editingMomentId) {
+            return {
+              ...item,
+              title: newTitle,
+              description: newDescription,
+              image_url: imageUrl,
+              question: newQuestion || 'How did you feel?',
+              options: newOptions.filter(o => o.text.trim() !== ''),
+              created_at: momentDate.toISOString()
+            };
+          }
+          return item;
+        });
+        const realItems = updatedItems.filter(i => !i.is_welcome && !i.is_sample);
+        await LocalStorage.saveMoments(realItems);
+        setItems(updatedItems);
+      } else {
+        // Create new moment
+        const newMoment = {
+          id: `moment_${Date.now()}`,
+          title: newTitle,
+          description: newDescription,
+          image_url: imageUrl,
+          question: newQuestion || 'How did you feel?',
+          options: newOptions.filter(o => o.text.trim() !== ''),
+          created_at: momentDate.toISOString()
+        };
+        const updatedItems = [newMoment, ...items.filter(i => !i.is_welcome && !i.is_sample)];
+        await LocalStorage.saveMoments(updatedItems);
+        setItems(updatedItems);
+      }
       
       // Reset form
       setNewTitle('');
@@ -406,6 +446,8 @@ export default function App() {
       setNewQuestion('');
       setNewOptions([]);
       setMomentDate(new Date());
+      setIsEditMode(false);
+      setEditingMomentId(null);
       setCurrentView('feed');
     } catch (error) {
       console.error('Failed to create moment:', error);
@@ -618,9 +660,14 @@ export default function App() {
         <View style={styles.cardHeader}>
           <Text style={[styles.cardTitle, { color: theme.text }]}>{item.title}</Text>
           {!item.is_welcome && !item.is_sample && (
-            <TouchableOpacity onPress={() => deleteItem(item.id)}>
-              <Ionicons name="close" size={20} color={theme.textSecondary} />
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <TouchableOpacity onPress={() => startEditMoment(item)}>
+                <Ionicons name="pencil" size={20} color={theme.text} />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => deleteItem(item.id)}>
+                <Ionicons name="close" size={20} color={theme.textSecondary} />
+              </TouchableOpacity>
+            </View>
           )}
         </View>
         
@@ -780,10 +827,14 @@ export default function App() {
         />
         
         <View style={[styles.header, { backgroundColor: theme.card + 'CC', borderBottomColor: theme.border }]}>
-          <TouchableOpacity onPress={() => setCurrentView('feed')}>
+          <TouchableOpacity onPress={() => {
+            setCurrentView('feed');
+            setIsEditMode(false);
+            setEditingMomentId(null);
+          }}>
             <Ionicons name="close" size={24} color={theme.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>New Moment</Text>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>{isEditMode ? 'Edit Moment' : 'New Moment'}</Text>
           <TouchableOpacity onPress={handleSubmit} disabled={isUploading} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
             <Text style={{ color: theme.accent, fontWeight: '600', fontSize: 16 }}>Save</Text>
           </TouchableOpacity>
